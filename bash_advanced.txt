@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+
+OUTPUT_FILE="advanced_bash_guide.txt"
+
+cat << 'EOF' > "$OUTPUT_FILE"
+================================================================================
+          ADVANCED BASH SCRIPTING & UTILITIES - TUTORIAL GUIDE
+================================================================================
+
+Welcome to the Advanced Module! This guide focuses on complex data manipulation,
+automation control structures, system signaling, and robust error handling.
+
+--------------------------------------------------------------------------------
+SECTION 1: ADVANCED TEXT PROCESSING (SED & AWK)
+--------------------------------------------------------------------------------
+
+1. sed (Stream Editor)
+   Used for inline text transformation, pattern replacement, and line filtering.
+
+   Key Flags:
+     -i      : Edit files in-place (overwrites original file; use -i.bak for backup).
+     -e      : Combine multiple editing expressions.
+     -E      : Enable extended regular expressions (ERE).
+     -n      : Suppress default printing (used with 'p' to print specific lines).
+
+   Common Syntax & Use Cases:
+     # Global text replacement (replace 'http' with 'https' across file)
+     sed -i 's/http/https/g' config.env
+
+     # Delete blank lines or comment lines starting with #
+     sed -i '/^$/d; /^#/d' settings.conf
+
+     # Print specific lines (e.g., lines 10 to 20 only)
+     sed -n '10,20p' server.log
+
+
+2. awk (Pattern Scanning & Data Extraction)
+   A powerful programming language for field-based and tabular data processing.
+
+   Key Variables & Flags:
+     -F      : Specify field separator (default is whitespace; e.g., -F',' for CSV).
+     NR      : Current Record Number (line number).
+     NF      : Number of Fields in current record.
+     $1, $2  : First, second field ($0 represents full line).
+
+   Common Syntax & Use Cases:
+     # Extract username (col 1) and shell (col 7) from /etc/passwd
+     awk -F':' '{print $1, $7}' /etc/passwd
+
+     # Filter rows where 3rd column value is greater than 80%
+     df -h | awk 'NR>1 && int($5) > 80 {print $1, $5}'
+
+     # Calculate sum and average of column 2 from a dataset
+     awk '{sum += $2} END {print "Total:", sum, "Average:", sum/NR}' data.txt
+
+--------------------------------------------------------------------------------
+SECTION 2: DATA FETCHING & JSON PARSING (CURL & JQ)
+--------------------------------------------------------------------------------
+
+1. curl (Data Transfer via Protocols)
+   Used to interact with web services and REST APIs.
+
+   Key Flags:
+     -s      : Silent mode (hides progress meter).
+     -S      : Show error if silent mode fails.
+     -X      : Specify HTTP method (GET, POST, PUT, DELETE).
+     -H      : Add custom headers (e.g., Content-Type, Authorization).
+     -d      : Send POST request payload body.
+     -L      : Follow HTTP redirects.
+
+   Example API POST Request:
+     curl -sS -X POST "https://api.example.com/v1/data" \
+          -H "Content-Type: application/json" \
+          -H "Authorization: Bearer YOUR_TOKEN" \
+          -d '{"status": "active", "limit": 10}'
+
+
+2. jq (Command-line JSON Processor)
+   Parses, filters, and formats raw JSON streams from APIs or files.
+
+   Common Filters & Examples:
+     # Pretty-print raw JSON string
+     curl -s https://api.github.com/users/octocat | jq '.'
+
+     # Extract specific JSON field value
+     curl -s https://api.github.com/users/octocat | jq -r '.name'
+
+     # Map over array and extract field elements
+     cat response.json | jq '.items[] | {id: .id, title: .title}'
+
+--------------------------------------------------------------------------------
+SECTION 3: ROBUST SCRIPTING, ERROR HANDLING & SIGNALS
+--------------------------------------------------------------------------------
+
+1. Strict Mode Headers
+   Always start production scripts with strict flag definitions to catch errors early:
+
+   set -euo pipefail
+
+   - e : Exit immediately if any command returns a non-zero exit status.
+   - u : Treat unset variables as an error and exit immediately.
+   - o pipefail : Sets pipeline exit status to the last (rightmost) failed command.
+
+2. Signal Trapping (trap)
+   Intercepts system signals (e.g., SIGINT/Ctrl+C, EXIT) to perform cleanup routines.
+
+   Example Signal Handler Pattern:
+     TMP_FILE=$(mktemp)
+     
+     cleanup() {
+         echo "Cleaning up temporary files..."
+         rm -f "$TMP_FILE"
+     }
+     
+     # Execute cleanup function on script exit or user cancellation
+     trap cleanup EXIT INT TERM
+
+3. Process Control & Subshells
+   - Run in background : `command &`
+   - Capture Job PID   : `$!`
+   - Wait for process  : `wait $PID`
+   - Subshell isolation: `( cd /tmp && rm -f *.tmp )` # Changes dir inside () only
+
+--------------------------------------------------------------------------------
+SECTION 4: ADVANCED HANDS-ON LAB
+--------------------------------------------------------------------------------
+Try putting these concepts together:
+
+1. Create a dynamic JSON log file to test data extraction:
+   cat << 'DATA' > api_data.json
+   [
+     {"user": "alice", "role": "admin", "login_count": 42},
+     {"user": "bob", "role": "user", "login_count": 12},
+     {"user": "charlie", "role": "admin", "login_count": 89}
+   ]
+DATA
+
+2. Filter only admins using jq:
+   jq '.[] | select(.role == "admin") | .user' api_data.json
+
+3. Clean and reformat a config file using sed and awk:
+   echo -e "server_port = 8080\n# db_host = localhost\nmax_connections = 500" > config.ini
+   
+   # Strip comments and double spacing:
+   sed '/^#/d' config.ini | awk -F'=' '{print toupper($1) "->" $2}'
+
+================================================================================
+EOF
+
+echo "Advanced guide generated successfully: $OUTPUT_FILE"

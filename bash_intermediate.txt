@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+
+OUTPUT_FILE="intermediate_bash_guide.txt"
+
+cat << 'EOF' > "$OUTPUT_FILE"
+================================================================================
+         MODULE 2: INTERMEDIATE BASH COMMANDS & STREAM CONTROL
+================================================================================
+
+Welcome to Module 2! This guide bridges basic filesystem usage and advanced
+scripting. You will learn to redirect data streams, combine commands, manage
+file security permissions, and search files efficiently.
+
+--------------------------------------------------------------------------------
+SECTION 1: INPUT/OUTPUT REDIRECTION & PIPING
+--------------------------------------------------------------------------------
+
+Linux treats everything as a file stream:
+  - Standard Input  (stdin  / FD 0): Keyboard or incoming data stream.
+  - Standard Output (stdout / FD 1): Normal command output printed to terminal.
+  - Standard Error  (stderr / FD 2): Error messages printed to terminal.
+
+Key Redirection Operators:
+  >   : Redirect stdout to a file (OVERWRITES file contents).
+  >>  : Append stdout to the end of an existing file.
+  2>  : Redirect stderr (errors) to a specific file.
+  &>  : Redirect BOTH stdout and stderr to the same file.
+  <   : Pass contents of a file as input (stdin) to a command.
+  |   : Pipe operator — passes stdout of left command as stdin to right command.
+
+Tutorial Use Cases & Examples:
+  # Save command output to a log file
+  ls -la /var/log > system_files.txt
+
+  # Append new line to a file without opening an editor
+  echo "Log updated on $(date)" >> system_files.txt
+
+  # Hide error messages by sending stderr to null device
+  find / -name "config.sys" 2> /dev/null
+
+  # Combine commands with a pipe
+  cat /etc/passwd | grep -i "bash"
+
+--------------------------------------------------------------------------------
+SECTION 2: TEXT SEARCHING & FILE LOCATING (GREP & FIND)
+--------------------------------------------------------------------------------
+
+1. grep — Global Regular Expression Print
+   Searches text files or incoming stream data for matching line patterns.
+
+   Key Options & Flags:
+     -i : Case-insensitive search.
+     -r : Recursive search through subdirectories.
+     -n : Print matching line numbers.
+     -v : Invert match (show lines that DO NOT match pattern).
+     -c : Count total number of matching lines.
+     -E : Extended Regular Expressions (allows `|`, `+`, `?`).
+
+   Examples:
+     # Find all occurrences of "error" ignoring uppercase/lowercase
+     grep -rnI "error" /var/log/
+
+     # Exclude empty lines and comment lines from a config file
+     grep -vE '^\s*#|^\s*$' /etc/ssh/sshd_config
+
+
+2. find — File & Directory Search Utility
+   Searches directory trees using metadata (name, size, permissions, date).
+
+   Key Options & Flags:
+     -name "pattern" : Search by filename (use -iname for case-insensitive).
+     -type [f/d/l]   : Search for files (f), directories (d), or symlinks (l).
+     -mtime -N/+N    : Modified within last N days (-N) or older than N days (+N).
+     -size +N        : Search by size (e.g., +100M for files larger than 100MB).
+     -exec command {} + : Execute command on every matching file found.
+
+   Examples:
+     # Find all .log files modified in the last 7 days
+     find /var/log -type f -name "*.log" -mtime -7
+
+     # Find and delete temporary files in current directory safely
+     find . -type f -name "*.tmp" -exec rm -f {} +
+
+--------------------------------------------------------------------------------
+SECTION 3: FILE PERMISSIONS & OWNERSHIP (CHMOD & CHOWN)
+--------------------------------------------------------------------------------
+
+Permissions format in `ls -l`: `rwxrwxrwx` (Owner | Group | Others)
+  - Read (r)    = 4
+  - Write (w)   = 2
+  - Execute (x) = 1
+
+1. chmod — Change Access Permissions
+   Examples:
+     # Grant executable permissions to a script for everyone
+     chmod +x deploy.sh
+
+     # Set Owner: rwx (7), Group: r-x (5), Others: r-x (5)
+     chmod 755 script.sh
+
+     # Read/Write only for Owner (e.g., private SSH keys)
+     chmod 600 id_rsa
+
+2. chown — Change File Owner and Group
+   Examples:
+     # Change file owner to 'john'
+     chown john report.txt
+
+     # Change owner and group recursively for a directory
+     chown -R www-data:www-data /var/www/html
+
+--------------------------------------------------------------------------------
+SECTION 4: PROCESS MANAGEMENT (PS, TOP, KILL)
+--------------------------------------------------------------------------------
+
+1. ps — Report Process Snapshot
+   - `ps aux` : Show all active system processes with CPU/Memory usage.
+   - Example: `ps aux | grep nginx`
+
+2. top / htop — Real-time Process Monitor
+   - Displays dynamic CPU, memory, and task load updates.
+
+3. kill / killall — Terminate Processes
+   - `kill [PID]`     : Sends SIGTERM (15) to politely stop process.
+   - `kill -9 [PID]`  : Sends SIGKILL (9) to forcibly stop unresponsive process.
+   - `killall node`   : Kill all running processes named 'node'.
+
+--------------------------------------------------------------------------------
+SECTION 5: INTERMEDIATE LAB EXERCISE
+--------------------------------------------------------------------------------
+Run these commands step-by-step:
+
+1. Create a log file and filter data:
+   mkdir -p ~/inter_lab && cd ~/inter_lab
+   echo -e "INFO: App started\nWARN: Low memory\nERROR: Database failed" > app.log
+
+2. Extract only warning and error lines into a new file:
+   grep -E "WARN|ERROR" app.log > alerts.log
+
+3. Check alerts file permissions and make it read-only for security:
+   chmod 444 alerts.log
+   ls -l alerts.log
+
+4. Try appending to the read-only file (Observe the permission denied error):
+   echo "NEW ERROR" >> alerts.log
+================================================================================
+EOF
+
+echo "Intermediate guide generated successfully: $OUTPUT_FILE"
